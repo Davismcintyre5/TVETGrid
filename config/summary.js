@@ -9,6 +9,7 @@ async function status() {
   return {
     status: c.enabled ? (c.egressEnabled ? 'configured' : 'partial') : 'skip',
     enabled: c.enabled,
+    recordingEnabled: c.recordingEnabled,
     format: c.format,
     keepTranscript: c.keepTranscript,
     retentionDays: c.retentionDays,

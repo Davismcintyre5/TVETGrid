@@ -29,6 +29,7 @@ const settingSchema = new mongoose.Schema(
     },
     summary: {
       enabled: { type: Boolean, default: true },
+      recordingEnabled: { type: Boolean, default: true },
       format: { type: String, enum: ['txt', 'pdf', 'both'], default: 'both' },
       keepTranscript: { type: Boolean, default: false },
       retentionDays: { type: Number, default: 90 },

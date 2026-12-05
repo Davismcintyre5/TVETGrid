@@ -20,15 +20,28 @@ function initSocket(httpServer) {
   chat.on('connection', (socket) => {
     socket.on('group:join', ({ groupId }) => { if (groupId) socket.join(`group:${groupId}`); });
     socket.on('group:leave', ({ groupId }) => { if (groupId) socket.leave(`group:${groupId}`); });
-    socket.on('message:send', (payload) => { if (payload?.groupId) socket.to(`group:${payload.groupId}`).emit('message:new', payload); });
-    socket.on('typing:start', ({ groupId, name }) => { if (groupId) socket.to(`group:${groupId}`).emit('typing:start', { name }); });
-    socket.on('typing:stop', ({ groupId }) => { if (groupId) socket.to(`group:${groupId}`).emit('typing:stop', {}); });
+    socket.on('message:send', (payload) => {
+      if (payload?.groupId) socket.to(`group:${payload.groupId}`).emit('message:new', payload);
+    });
+    socket.on('typing:start', ({ groupId, name }) => {
+      if (groupId) socket.to(`group:${groupId}`).emit('typing:start', { name });
+    });
+    socket.on('typing:stop', ({ groupId }) => {
+      if (groupId) socket.to(`group:${groupId}`).emit('typing:stop', {});
+    });
     socket.on('disconnect', () => {});
   });
 
   meetings.on('connection', (socket) => {
-    socket.on('user:subscribe', ({ userId }) => { if (userId) socket.join(`user:${userId}`); });
-    socket.on('meeting:subscribe', ({ meetingId }) => { if (meetingId) socket.join(`meeting:${meetingId}`); });
+    socket.on('user:subscribe', ({ userId }) => {
+      if (userId) socket.join(`user:${userId}`);
+    });
+    socket.on('meeting:subscribe', ({ meetingId }) => {
+      if (meetingId) socket.join(`meeting:${meetingId}`);
+    });
+    socket.on('meeting:unsubscribe', ({ meetingId }) => {
+      if (meetingId) socket.leave(`meeting:${meetingId}`);
+    });
     socket.on('disconnect', () => {});
   });
 

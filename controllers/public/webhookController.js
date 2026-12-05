@@ -1,4 +1,5 @@
 const Meeting = require('../../models/client/Meeting');
+const MeetingSession = require('../../models/client/MeetingSession');
 const Payment = require('../../models/admin/Payment');
 const Invoice = require('../../models/admin/Invoice');
 const Subscription = require('../../models/client/Subscription');
@@ -25,13 +26,24 @@ async function handleParticipant(evt) {
   if (evt.event === 'participant_joined') {
     const exists = await MeetingSession.findOne({ meeting: meeting._id, identity, leftAt: null });
     if (!exists) {
-      await require('../../models/client/MeetingSession').create({
+      await MeetingSession.create({
         meeting: meeting._id,
         identity,
         displayName: evt.participant.name || identity,
         joinedAt: new Date(),
         user: /^user_/.test(identity) ? identity.replace('user_', '') : null,
       });
+    }
+    if (meeting.masterMuted && identity !== `user_${meeting.host}`) {
+      try {
+        await liveService.updateParticipantPermission(room, identity, {
+          canPublish: false,
+          canSubscribe: true,
+          canPublishData: true,
+        });
+      } catch (err) {
+        logger.warn(`master-mute on join failed for ${identity}: ${err.message}`);
+      }
     }
     const io = getIO();
     if (io) io.of('/meetings').to(`meeting:${meeting._id}`).emit('participant:joined', {
@@ -57,11 +69,7 @@ async function handleParticipant(evt) {
     });
 
     if (result.exceeded) {
-      try {
-        await liveService.kick(meeting.room, identity);
-      } catch (err) {
-        logger.warn(`kick ${identity} failed: ${err.message}`);
-      }
+      try { await liveService.kick(meeting.room, identity); } catch {}
       if (result.host) {
         dispatchEmail('minutesWarning', result.host.email, {
           name: result.host.name,
@@ -78,6 +86,7 @@ async function handleEgressComplete(evt) {
   if (!meetingId) return;
   const meeting = await Meeting.findOne({ room: meetingId });
   if (!meeting) return;
+  if (!meeting.recordingAllowed) return;
 
   try {
     const url = evt.egressInfo?.file?.location || evt.file?.location;

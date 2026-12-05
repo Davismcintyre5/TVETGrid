@@ -1,6 +1,7 @@
 const Meeting = require('../../models/client/Meeting');
 const MeetingSession = require('../../models/client/MeetingSession');
 const liveService = require('../../services/liveService');
+const meetingControlService = require('../../services/meetingControlService');
 const { dispatchEmail } = require('../../utils/dispatch');
 const { getIO } = require('../../config/socket');
 const { incrUsage } = require('../../middleware/client/checkLimit');
@@ -24,6 +25,7 @@ const list = asyncHandler(async (req, res) => {
 const detail = asyncHandler(async (req, res) => {
   const meeting = await Meeting.findById(req.params.id)
     .populate('host', 'name email avatarUrl')
+    .populate('coHosts', 'name email avatarUrl')
     .populate('group', 'name')
     .lean();
   if (!meeting) throw ApiError.notFound('Meeting not found');
@@ -32,7 +34,7 @@ const detail = asyncHandler(async (req, res) => {
 
 const byRoom = asyncHandler(async (req, res) => {
   const meeting = await Meeting.findOne({ room: req.params.room })
-    .select('_id title status host room')
+    .select('_id title status host coHosts room recordingAllowed masterMuted')
     .lean();
   if (!meeting) throw ApiError.notFound('Meeting not found');
   return res.status(200).json(ApiResponse.ok(meeting, 'Meeting'));
@@ -81,12 +83,6 @@ const start = asyncHandler(async (req, res) => {
   meeting.startedAt = new Date();
   await meeting.save();
 
-  if (meeting.summaryRequested) {
-    try {
-      await liveService.startAudioEgress(meeting.room, meeting._id.toString());
-    } catch (err) {}
-  }
-
   return res.status(200).json(ApiResponse.ok(meeting, 'Meeting started'));
 });
 
@@ -104,6 +100,9 @@ const end = asyncHandler(async (req, res) => {
 
   try {
     await liveService.closeOpenSessions(meeting._id);
+  } catch {}
+  try {
+    await meetingControlService.expirePendingRequests(meeting._id);
   } catch {}
 
   return res.status(200).json(ApiResponse.ok(meeting, 'Meeting ended'));
@@ -128,6 +127,9 @@ const join = asyncHandler(async (req, res) => {
     room: meeting.room,
     identity,
     meetingId: meeting._id.toString(),
+    masterMuted: meeting.masterMuted,
+    isHost: String(meeting.host) === String(req.user.id),
+    isCoHost: (meeting.coHosts || []).some((id) => String(id) === String(req.user.id)),
   }, 'Joined'));
 });
 
@@ -135,6 +137,7 @@ const requestSummary = asyncHandler(async (req, res) => {
   const meeting = await Meeting.findById(req.params.id);
   if (!meeting) throw ApiError.notFound('Meeting not found');
   if (String(meeting.host) !== String(req.user.id)) throw ApiError.forbidden('Only host');
+  if (!meeting.recordingAllowed) throw ApiError.badRequest('Meeting was not recorded');
   if (meeting.summaryStatus === 'processing' || meeting.summaryStatus === 'ready') {
     throw ApiError.badRequest(`Summary already ${meeting.summaryStatus}`);
   }
@@ -142,16 +145,6 @@ const requestSummary = asyncHandler(async (req, res) => {
   meeting.summaryRequested = true;
   meeting.summaryStatus = 'processing';
   await meeting.save();
-
-  if (meeting.status === 'live') {
-    try {
-      await liveService.startAudioEgress(meeting.room, meeting._id.toString());
-    } catch (err) {
-      meeting.summaryStatus = 'failed';
-      await meeting.save();
-      throw ApiError.internal(`Egress failed: ${err.message}`);
-    }
-  }
 
   return res.status(200).json(ApiResponse.ok(meeting, 'Summary requested'));
 });
@@ -163,6 +156,7 @@ const summary = asyncHandler(async (req, res) => {
     status: meeting.summaryStatus,
     url: meeting.summaryUrl,
     format: meeting.summaryFormat,
+    recorded: meeting.recordingAllowed,
   }, 'Summary'));
 });
 

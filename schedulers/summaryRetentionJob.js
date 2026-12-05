@@ -2,6 +2,7 @@ const cron = require('node-cron');
 const { env } = require('../config/env');
 const { getSummaryConfig } = require('../config/summary');
 const Meeting = require('../models/client/Meeting');
+const MeetingRecordingRequest = require('../models/client/MeetingRecordingRequest');
 const uploadService = require('../services/uploadService');
 const logger = require('../utils/logger');
 
@@ -23,9 +24,9 @@ async function prune() {
 
   let removed = 0;
   for (const m of stale) {
-    if (m.summaryUrl && m.summaryUrl.includes('cloudinary')) {
+    if (m.summaryPublicId) {
       try {
-        await uploadService.destroy(m.summaryUrl);
+        await uploadService.destroy(m.summaryPublicId, 'raw');
       } catch (err) {
         logger.warn(`summaryRetentionJob destroy ${m._id}: ${err.message}`);
       }
@@ -35,12 +36,15 @@ async function prune() {
       {
         $set: {
           summaryUrl: '',
+          summaryPublicId: '',
           transcriptUrl: '',
           summaryStatus: 'none',
           summaryFormat: '',
+          recordingAllowed: false,
         },
       }
     );
+    await MeetingRecordingRequest.deleteMany({ meeting: m._id });
     removed += 1;
   }
   if (removed) logger.info(`summaryRetentionJob: pruned ${removed} summaries`);

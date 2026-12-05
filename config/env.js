@@ -19,6 +19,7 @@ const env = {
     appUrl: process.env.APP_URL || 'http://localhost:3000',
     adminUrl: process.env.ADMIN_URL || 'http://localhost:3001',
     timezone: process.env.TIMEZONE || 'Africa/Nairobi',
+    logoUrl: process.env.APP_LOGO_URL || '',
   },
   db: {
     uri: process.env.MONGODB_URI || '',
@@ -49,7 +50,6 @@ const env = {
     fromEmail: process.env.HDM_FROM_EMAIL || '',
     fromName: process.env.HDM_FROM_NAME || '',
     smsSender: process.env.HDM_SMS_SENDER || 'HDM BRIDGE',
-    smsType: process.env.HDM_SMS_TYPE || '',
     smsEnabled: bool(process.env.HDM_SMS_ENABLED, true),
   },
   hdmai: {
@@ -61,7 +61,7 @@ const env = {
     temperature: num(process.env.HDMAI_TEMPERATURE, 0.7),
   },
   hdmSmartAssistant: {
-    baseUrl: process.env.HDM_SA_BASE_URL || '',
+    baseUrl: process.env.HDM_SA_BASE_URL || 'https://assistant.hdm.co.ke/api',
     apiKey: process.env.HDM_SA_API_KEY || '',
     sttEnabled: bool(process.env.HDM_SA_STT_ENABLED, true),
     ttsEnabled: bool(process.env.HDM_SA_TTS_ENABLED, true),
@@ -78,6 +78,7 @@ const env = {
   },
   summary: {
     enabled: bool(process.env.SUMMARY_ENABLED, true),
+    recordingEnabled: bool(process.env.SUMMARY_RECORDING_ENABLED, true),
     format: process.env.SUMMARY_FORMAT || 'both',
     keepTranscript: bool(process.env.SUMMARY_KEEP_TRANSCRIPT, false),
     retentionDays: num(process.env.SUMMARY_RETENTION_DAYS, 90),
@@ -137,5 +138,8 @@ const env = {
     verbose: bool(process.env.KEEPALIVE_VERBOSE, false),
   },
 };
+
+if (!env.jwt.secret) throw new Error('JWT_SECRET is not set');
+if (!env.jwt.refreshSecret) throw new Error('JWT_REFRESH_SECRET is not set');
 
 module.exports = { env, bool, num };

@@ -1,6 +1,7 @@
 const {
   isConfigured,
   getEgressClient,
+  getRoomClient,
   createToken,
   ensureRoom,
   removeParticipant,
@@ -26,10 +27,27 @@ async function kick(room, identity) {
   return removeParticipant(room, identity);
 }
 
+async function getParticipants(room) {
+  if (!isConfigured()) return [];
+  try {
+    const svc = getRoomClient();
+    return await svc.listParticipants(room);
+  } catch {
+    return [];
+  }
+}
+
+async function updateParticipantPermission(room, identity, permission) {
+  if (!isConfigured()) throw new Error('LiveKit not configured');
+  const svc = getRoomClient();
+  return svc.updateParticipant(room, identity, { permission });
+}
+
 async function startAudioEgress(room, meetingId) {
   if (!isConfigured()) throw new Error('LiveKit not configured');
   const cfg = await getSummaryConfig();
   if (!cfg.egressEnabled) throw new Error('Egress disabled');
+  if (!cfg.recordingEnabled) throw new Error('Recording disabled by admin');
 
   const client = getEgressClient();
   const info = await client.startRoomCompositeEgress(room, {
@@ -134,6 +152,8 @@ async function meterMinutes({ meetingId, identity, seconds }) {
 module.exports = {
   mintToken,
   kick,
+  getParticipants,
+  updateParticipantPermission,
   startAudioEgress,
   buildSummaryFromAudio,
   closeOpenSessions,

@@ -24,12 +24,7 @@ async function createToken({ identity, name, room, ttl, metadata, canPublish = t
     ttl: ttl || env.livekit.tokenTtl,
     metadata,
   });
-  at.addGrant({
-    roomJoin: true,
-    room,
-    canPublish,
-    canSubscribe,
-  });
+  at.addGrant({ roomJoin: true, room, canPublish, canSubscribe });
   return at.toJwt();
 }
 

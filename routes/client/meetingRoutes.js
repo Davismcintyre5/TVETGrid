@@ -1,5 +1,7 @@
 const express = require('express');
 const ctrl = require('../../controllers/client/meetingController');
+const meetingRecordingRoutes = require('./meetingRecordingRoutes');
+const meetingControlRoutes = require('./meetingControlRoutes');
 const { checkLimit } = require('../../middleware/client/checkLimit');
 const planService = require('../../services/planService');
 
@@ -20,5 +22,8 @@ router.post('/:id/join', ctrl.join);
 router.post('/:id/summary', ctrl.requestSummary);
 router.get('/:id/summary', ctrl.summary);
 router.delete('/:id', ctrl.remove);
+
+router.use('/', meetingRecordingRoutes);
+router.use('/', meetingControlRoutes);
 
 module.exports = router;

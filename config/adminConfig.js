@@ -9,6 +9,7 @@ let cacheAt = 0;
 const DEFAULTS = {
   summary: {
     enabled: env.summary.enabled,
+    recordingEnabled: env.summary.recordingEnabled,
     format: env.summary.format,
     keepTranscript: env.summary.keepTranscript,
     retentionDays: env.summary.retentionDays,
@@ -52,6 +53,7 @@ async function load() {
   cache = {
     summary: {
       enabled: pick(sum, 'enabled', DEFAULTS.summary.enabled),
+      recordingEnabled: pick(sum, 'recordingEnabled', DEFAULTS.summary.recordingEnabled),
       format: pick(sum, 'format', DEFAULTS.summary.format),
       keepTranscript: pick(sum, 'keepTranscript', DEFAULTS.summary.keepTranscript),
       retentionDays: Number(pick(sum, 'retentionDays', DEFAULTS.summary.retentionDays)),
