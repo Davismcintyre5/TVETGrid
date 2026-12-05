@@ -1,0 +1,44 @@
+{
+  "name": "tvetgrid-server",
+  "version": "1.0.0",
+  "description": "TvetGrid API and real-time gateway for TVET students",
+  "author": {
+    "name": "Davis Okoth",
+    "company": "HDM Technologies"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "admin": "node scripts/admin.js",
+    "seed": "node scripts/seed.js"
+  },
+  "dependencies": {
+    "@socket.io/redis-adapter": "^8.3.0",
+    "axios": "^1.7.9",
+    "bcryptjs": "^2.4.3",
+    "bullmq": "^5.28.0",
+    "cloudinary": "^2.5.1",
+    "compression": "^1.7.5",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.1",
+    "express-rate-limit": "^7.4.1",
+    "helmet": "^8.0.0",
+    "ioredis": "^5.4.1",
+    "jsonwebtoken": "^9.0.2",
+    "livekit-server-sdk": "^2.9.0",
+    "mongoose": "^8.8.4",
+    "multer": "^1.4.5-lts.1",
+    "node-cron": "^4.6.0",
+    "pdfkit": "^0.15.1",
+    "socket.io": "^4.8.1",
+    "uuid": "^11.0.3"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.7"
+  }
+}
